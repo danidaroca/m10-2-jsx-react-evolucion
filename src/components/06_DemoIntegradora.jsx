@@ -24,11 +24,11 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
     <article
       className="box"
       style={{
-        borderColor: seleccionado ? '#38bdf8' : '#334155',
+        borderColor: seleccionado ? 'var(--primary)' : 'var(--border)',
         borderWidth: seleccionado ? '2px' : '1px'
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
         <h3 style={{ margin: 0 }}>{alumno.nombre}</h3>
         <span className={`badge ${aprobado ? 'badge-ok' : 'badge-fail'}`}>
           {aprobado ? `Aprobado (${alumno.nota})` : `Pendiente (${alumno.nota})`}
@@ -56,11 +56,19 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
 
 export default function DemoIntegradora() {
   const [soloAprobados, setSoloAprobados] = useState(false);
+  const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState('nota-desc');
   const [seleccionado, setSeleccionado] = useState(null);
 
-  const listaFiltrada = soloAprobados
-    ? EXPEDIENTES.filter((a) => a.nota >= 5)
-    : EXPEDIENTES;
+  const termino = busqueda.trim().toLowerCase();
+  const listaFiltrada = EXPEDIENTES
+    .filter((a) => (!soloAprobados || a.nota >= 5))
+    .filter((a) => a.nombre.toLowerCase().includes(termino))
+    .sort((a, b) => {
+      if (orden === 'nota-asc') return a.nota - b.nota;
+      if (orden === 'nombre-asc') return a.nombre.localeCompare(b.nombre, 'es');
+      return b.nota - a.nota;
+    });
 
   return (
     <>
@@ -69,6 +77,33 @@ export default function DemoIntegradora() {
         <p className="subtitle">
           Composición de componentes reutilizables aplicando todas las reglas de JSX.
         </p>
+
+        <div className="grid-2" style={{ marginBottom: '0.85rem' }}>
+          <div>
+            <label htmlFor="buscar-expediente">Buscar alumno por nombre:</label>
+            <input
+              id="buscar-expediente"
+              type="text"
+              className="input"
+              placeholder="Ej.: Lucía, Marcos..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="orden-expedientes">Ordenar expedientes por:</label>
+            <select
+              id="orden-expedientes"
+              className="input"
+              value={orden}
+              onChange={(e) => setOrden(e.target.value)}
+            >
+              <option value="nota-desc">Nota (mayor a menor)</option>
+              <option value="nota-asc">Nota (menor a mayor)</option>
+              <option value="nombre-asc">Nombre (A–Z)</option>
+            </select>
+          </div>
+        </div>
 
         <div className="btn-row" style={{ marginBottom: '1rem', alignItems: 'center' }}>
           <button
@@ -86,16 +121,24 @@ export default function DemoIntegradora() {
           )}
         </div>
 
-        <div className="grid-2">
-          {listaFiltrada.map((alumno) => (
-            <TarjetaExpediente
-              key={alumno.id}
-              alumno={alumno}
-              seleccionado={seleccionado?.id === alumno.id}
-              onSeleccionar={setSeleccionado}
-            />
-          ))}
-        </div>
+        {listaFiltrada.length === 0 ? (
+          <div className="box box-warn">
+            <p style={{ color: 'var(--text-soft)' }}>
+              No se encontraron expedientes con esos criterios
+            </p>
+          </div>
+        ) : (
+          <div className="grid-2">
+            {listaFiltrada.map((alumno) => (
+              <TarjetaExpediente
+                key={alumno.id}
+                alumno={alumno}
+                seleccionado={seleccionado?.id === alumno.id}
+                onSeleccionar={setSeleccionado}
+              />
+            ))}
+          </div>
+        )}
 
         <p className="file-hint">
           Archivo para mostrar en VS Code: <code className="code-inline">src/components/06_DemoIntegradora.jsx</code>
