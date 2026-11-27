@@ -2,7 +2,8 @@
 
 **Autor:** Daniel Daroca  
 **Módulo:** Desarrollo de Interfaces (DAM2)  
-**Enlace en producción (Vercel):** _Pendiente de despliegue (`https://tu-proyecto.vercel.app`)_
+**Repositorio GitHub:** [https://github.com/danidaroca/m10-2-jsx-react-evolucion](https://github.com/danidaroca/m10-2-jsx-react-evolucion)  
+**Enlace en producción (Vercel):** [https://m10-2-jsx-react-evolucion.vercel.app](https://m10-2-jsx-react-evolucion.vercel.app)
 
 ## Resumen de mejoras implementadas (Tickets 01–10)
 
