@@ -11,7 +11,7 @@ import { useState } from 'react';
 // - Comunicación mediante props y composición de componentes
 // ============================================================================
 
-const EXPEDIENTES = [
+const EXPEDIENTES_INICIALES = [
   { id: 101, nombre: 'Lucía Serrano', nota: 8.7, modulos: ['DI', 'PSP', 'AD'] },
   { id: 102, nombre: 'Marcos Vega', nota: 4.3, modulos: ['DI', 'SGE'] },
   { id: 103, nombre: 'Sofía Navarro', nota: 9.5, modulos: ['DI', 'PSP', 'AD', 'PMDM'] }
@@ -55,13 +55,56 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
 }
 
 export default function DemoIntegradora() {
+  const [expedientes, setExpedientes] = useState(EXPEDIENTES_INICIALES);
   const [soloAprobados, setSoloAprobados] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [orden, setOrden] = useState('nota-desc');
   const [seleccionado, setSeleccionado] = useState(null);
 
+  const [nuevoNombre, setNuevoNombre] = useState('');
+  const [nuevaNota, setNuevaNota] = useState('');
+  const [nuevosModulos, setNuevosModulos] = useState('');
+  const [errorForm, setErrorForm] = useState('');
+
+  const altaExpediente = (e) => {
+    e.preventDefault();
+    const nombreLimpio = nuevoNombre.trim();
+    const notaNum = Number(nuevaNota);
+
+    if (!nombreLimpio) {
+      setErrorForm('El nombre completo es obligatorio.');
+      return;
+    }
+    if (nuevaNota === '' || Number.isNaN(notaNum) || notaNum < 0 || notaNum > 10) {
+      setErrorForm('La nota debe ser un número entre 0 y 10.');
+      return;
+    }
+
+    const modulosLista = [
+      ...new Set(
+        nuevosModulos
+          .split(',')
+          .map((m) => m.trim().toUpperCase())
+          .filter(Boolean)
+      )
+    ];
+
+    const nuevoExpediente = {
+      id: Date.now(),
+      nombre: nombreLimpio,
+      nota: Number(notaNum.toFixed(2)),
+      modulos: modulosLista
+    };
+
+    setExpedientes((prev) => [...prev, nuevoExpediente]);
+    setNuevoNombre('');
+    setNuevaNota('');
+    setNuevosModulos('');
+    setErrorForm('');
+  };
+
   const termino = busqueda.trim().toLowerCase();
-  const listaFiltrada = EXPEDIENTES
+  const listaFiltrada = expedientes
     .filter((a) => (!soloAprobados || a.nota >= 5))
     .filter((a) => a.nombre.toLowerCase().includes(termino))
     .sort((a, b) => {
@@ -77,6 +120,58 @@ export default function DemoIntegradora() {
         <p className="subtitle">
           Composición de componentes reutilizables aplicando todas las reglas de JSX.
         </p>
+
+        <form onSubmit={altaExpediente} className="box" style={{ marginBottom: '1rem' }}>
+          <h3 style={{ marginTop: 0 }}>Alta de nuevo expediente</h3>
+          <div className="grid-2">
+            <div>
+              <label htmlFor="alta-nombre">Nombre completo *:</label>
+              <input
+                id="alta-nombre"
+                type="text"
+                className="input"
+                placeholder="Ej.: Elena Martínez"
+                value={nuevoNombre}
+                onChange={(e) => setNuevoNombre(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="alta-nota">Nota (0 - 10) *:</label>
+              <input
+                id="alta-nota"
+                type="number"
+                min="0"
+                max="10"
+                step="0.1"
+                className="input"
+                placeholder="Ej.: 7.5"
+                value={nuevaNota}
+                onChange={(e) => setNuevaNota(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <div style={{ marginTop: '0.75rem' }}>
+            <label htmlFor="alta-modulos">Módulos (separados por comas):</label>
+            <input
+              id="alta-modulos"
+              type="text"
+              className="input"
+              placeholder="Ej.: DI, PSP, AD"
+              value={nuevosModulos}
+              onChange={(e) => setNuevosModulos(e.target.value)}
+            />
+          </div>
+          {errorForm && (
+            <p role="alert" style={{ color: 'var(--red)', marginTop: '0.5rem', fontSize: '0.9rem', fontWeight: 600 }}>
+              {errorForm}
+            </p>
+          )}
+          <div className="btn-row">
+            <button type="submit" className="btn">Añadir expediente</button>
+          </div>
+        </form>
 
         <div className="grid-2" style={{ marginBottom: '0.85rem' }}>
           <div>
