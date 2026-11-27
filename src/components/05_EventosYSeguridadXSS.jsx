@@ -15,20 +15,35 @@ import { useState } from 'react';
 //      pinta como texto plano seguro sin ejecutar código JavaScript.
 // ============================================================================
 
+const PAYLOADS_XSS = [
+  { etiqueta: 'Cargar payload XSS de prueba (<script>)', vector: "<script>alert('XSS Script')</script>" },
+  { etiqueta: 'Cargar payload XSS de prueba (<img onerror>)', vector: "<img src='x' onerror=\"alert('XSS Imagen')\" />" },
+  { etiqueta: 'Cargar payload XSS de prueba (<svg onload>)', vector: "<svg onload=\"alert('XSS SVG')\"><a href=\"javascript:alert(1)\">Clic</a></svg>" }
+];
+
 export default function EventosYSeguridadXSS() {
-  const [ultimoEvento, setUltimoEvento] = useState('Ninguno todavía');
+  const [historialEventos, setHistorialEventos] = useState([]);
   const [entradaUsuario, setEntradaUsuario] = useState(
-    "<img src=x onerror="alert('Ataque XSS')" /> <script>alert('Hack')</script>"
+    "<img src=x onerror=\"alert('Ataque XSS')\" /> <script>alert('Hack')</script>"
   );
+
+  const registrarEvento = (descripcion) => {
+    const nuevo = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      descripcion,
+      hora: new Date().toLocaleTimeString()
+    };
+    setHistorialEventos((prev) => [nuevo, ...prev].slice(0, 5));
+  };
 
   // Manejador sin parámetros (se pasa como referencia: onClick={manejarClickSimple})
   const manejarClickSimple = () => {
-    setUltimoEvento(`Clic simple registrado a las ${new Date().toLocaleTimeString()}`);
+    registrarEvento('Clic simple registrado con onClick={fn}');
   };
 
   // Manejador con parámetros (requiere función flecha: onClick={() => manejarConParametro(...)})
   const manejarConParametro = (accion) => {
-    setUltimoEvento(`Acción ejecutada con parámetro: "${accion}"`);
+    registrarEvento(`Acción ejecutada con parámetro: "${accion}"`);
   };
 
   return (
@@ -40,10 +55,7 @@ export default function EventosYSeguridadXSS() {
 
       <div className="grid-2">
         <div className="box box-success">
-          <h3>Sintaxis de Eventos (Synthetic Events)</h3>
-          <p style={{ fontSize: '0.9rem', color: '#cbd5e1' }}>
-            Último evento: <strong style={{ color: '#38bdf8' }}>{ultimoEvento}</strong>
-          </p>
+          <h3>Auditoría de Eventos (últimos 5)</h3>
           <div className="btn-row">
             {/* Referencia directa a la función */}
             <button type="button" className="btn" onClick={manejarClickSimple}>
@@ -57,7 +69,29 @@ export default function EventosYSeguridadXSS() {
             >
               onClick=&#123;() =&gt; fn(arg)&#125;
             </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => setHistorialEventos([])}
+            >
+              Limpiar historial
+            </button>
           </div>
+
+          {historialEventos.length === 0 ? (
+            <p style={{ fontSize: '0.88rem', color: 'var(--muted)', marginTop: '0.75rem' }}>
+              Sin eventos registrados todavía.
+            </p>
+          ) : (
+            <ul className="list">
+              {historialEventos.map((ev) => (
+                <li key={ev.id} className="list-item" style={{ fontSize: '0.86rem' }}>
+                  <span>{ev.descripcion}</span>
+                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>{ev.hora}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="box box-warn">
@@ -70,11 +104,24 @@ export default function EventosYSeguridadXSS() {
             value={entradaUsuario}
             onChange={(e) => setEntradaUsuario(e.target.value)}
           />
+          <div className="btn-row">
+            {PAYLOADS_XSS.map((item) => (
+              <button
+                key={item.etiqueta}
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setEntradaUsuario(item.vector)}
+              >
+                {item.etiqueta}
+              </button>
+            ))}
+          </div>
           <div
             style={{
               marginTop: '0.75rem',
               padding: '0.65rem',
-              backgroundColor: '#1e293b',
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               fontFamily: 'Consolas, monospace',
               fontSize: '0.85rem',
