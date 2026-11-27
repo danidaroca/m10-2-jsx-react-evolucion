@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ResumenKPIs from './ResumenKPIs.jsx';
 
 // ============================================================================
@@ -55,12 +55,39 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
   );
 }
 
+const STORAGE_KEY = 'm10_2_expedientes_dam2';
+
+const cargarExpedientesIniciales = () => {
+  try {
+    const guardado = localStorage.getItem(STORAGE_KEY);
+    if (!guardado) return EXPEDIENTES_INICIALES;
+    const parseado = JSON.parse(guardado);
+    return Array.isArray(parseado) ? parseado : EXPEDIENTES_INICIALES;
+  } catch {
+    return EXPEDIENTES_INICIALES;
+  }
+};
+
 export default function DemoIntegradora() {
-  const [expedientes, setExpedientes] = useState(EXPEDIENTES_INICIALES);
+  const [expedientes, setExpedientes] = useState(cargarExpedientesIniciales);
   const [soloAprobados, setSoloAprobados] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [orden, setOrden] = useState('nota-desc');
   const [seleccionado, setSeleccionado] = useState(null);
+
+  useEffect(() => {
+    // No crea la clave en localStorage si estamos en el estado inicial limpio
+    if (expedientes === EXPEDIENTES_INICIALES && !localStorage.getItem(STORAGE_KEY)) {
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(expedientes));
+  }, [expedientes]);
+
+  const restablecerDatosIniciales = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setExpedientes(EXPEDIENTES_INICIALES);
+    setSeleccionado(null);
+  };
 
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevaNota, setNuevaNota] = useState('');
@@ -210,6 +237,14 @@ export default function DemoIntegradora() {
             onClick={() => setSoloAprobados((prev) => !prev)}
           >
             {soloAprobados ? 'Mostrar todos los alumnos' : 'Filtrar solo aprobados (>= 5)'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={restablecerDatosIniciales}
+          >
+            Restablecer datos iniciales
           </button>
 
           {seleccionado && (
